@@ -1,28 +1,34 @@
-﻿using Duende.AccessTokenManagement.OpenIdConnect;
+﻿namespace HyRest.DependencyInjection;
 
-namespace HyRest.DependencyInjection;
-
+/// <summary>Registers HyRest apps with an <see cref="IHostApplicationBuilder"/>.</summary>
 public static class HostApplicationBuilderExtensions
 {
+    /// <inheritdoc cref="ServiceCollectionExtensions.AddHylandApp(IServiceCollection, IAuthenticationCredentials, Action{IAuthenticationCredentials, IHylandClientOptions})"/>
     public static IHostApplicationBuilder AddHylandApp(this IHostApplicationBuilder builder, IAuthenticationCredentials credentials,
         Action<IAuthenticationCredentials, IHylandClientOptions> optionsAction)
     {
         builder.Services.AddHylandApp(credentials, optionsAction);
         return builder;
     }
+
+    /// <inheritdoc cref="ServiceCollectionExtensions.AddHylandScopedApp(IServiceCollection, IAuthenticationCredentials, Action{IAuthenticationCredentials, IHylandClientOptions})"/>
     public static IHostApplicationBuilder AddHylandScopedApp(this IHostApplicationBuilder builder, IAuthenticationCredentials credentials,
         Action<IAuthenticationCredentials, IHylandClientOptions> optionsAction)
     {
         builder.Services.AddHylandScopedApp(credentials, optionsAction);
         return builder;
     }
+
+    /// <summary>
+    /// Registers an app that acts for the signed-in user, configuring OpenID Connect sign-in from
+    /// <paramref name="credentialAction"/> and <paramref name="optionsAction"/>.
+    /// </summary>
+    /// <inheritdoc cref="ServiceCollectionExtensions.AddOpenIdHylandApp{T}" path="/remarks"/>
     public static IHostApplicationBuilder AddOpenIdHylandApp<T>(this IHostApplicationBuilder builder,
         Action<OpenIdCredentials> credentialAction, Action<IHylandClientOptions> optionsAction) where T : class, IOnBaseApp
     {
-
         var options = new HylandClientOptions();
         optionsAction(options);
-        builder.Services.AddSingleton(options);
         var credentials = new OpenIdCredentials();
         credentialAction(credentials);
 
@@ -35,26 +41,11 @@ public static class HostApplicationBuilderExtensions
             authOptions.ResponseType = "code";
             authOptions.SignedOutCallbackPath = credentials.SignedOutCallbackPath;
             authOptions.SignedOutRedirectUri = credentials.SignedOutRedirectUri;
-            authOptions.GetClaimsFromUserInfoEndpoint = true; 
+            authOptions.GetClaimsFromUserInfoEndpoint = true;
             authOptions.SaveTokens = true;
             authOptions.Scope.Clear();
-            credentials.Scopes.ForEach(s =>
-            {
-                authOptions.Scope.Add(s.Value);
-            });
+            credentials.Scopes.ForEach(s => authOptions.Scope.Add(s.Value));
         });
-        
-        builder.Services.AddTransient<SessionCookieClientHandler>();
-        builder.Services.AddUserAccessTokenHttpClient<HylandOpenIdAuthClient>(null, (sp, client) =>
-        {
-            client.BaseAddress = new Uri(options.IdsBaseUrl);            
-        });
-        builder.Services.AddHttpClient<OnBaseApiClient>(client =>
-        {
-            client.BaseAddress = new Uri(options.ApiBaseUrl);
-        })
-        .ConfigurePrimaryHttpMessageHandler(sp => sp.GetRequiredService<SessionCookieClientHandler>())
-        .AddUserAccessTokenHandler();
         return builder;
     }
 }
