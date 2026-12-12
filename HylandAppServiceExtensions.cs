@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Http;
 
 namespace HyRest.DependencyInjection;
 
+/// <summary>Middleware for apps that sign users in through Hyland Identity Server.</summary>
 public static class HylandAppServiceExtensions
 {       
+    /// <summary>Adds authentication and authorization middleware, in that order.</summary>
     public static WebApplication UseHylandAuthentication(this WebApplication web)
     {
         web.UseAuthentication();
